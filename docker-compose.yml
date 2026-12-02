@@ -1,0 +1,13 @@
+services:
+  sports-xmltv:
+    build: .
+    container_name: sports-xmltv
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      - TZ=Europe/London
+      - PUID=${PUID:-1000}   # data files are owned by this user/group
+      - PGID=${PGID:-1000}
+    volumes:
+      - ./data:/data

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<title>Sports XMLTV</title>
+<style>
+:root{--bg:#f3f4f7;--card:#fff;--fg:#1b1f24;--mut:#667085;--line:#e3e6eb;--acc:#2563eb;--accfg:#fff;--ok:#16a34a;--bad:#dc2626;--field:#f7f8fa;--r:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1217;--card:#171c23;--fg:#e8ebf0;--mut:#8d96a5;--line:#272e38;--acc:#4f8cff;--field:#0f141a}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:84px}
+a{color:var(--acc)}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+h1{font-size:18px;margin:0;flex:1;white-space:nowrap}
+main{max-width:860px;margin:0 auto;padding:16px}
+/* controls — 16px font stops iOS zooming into fields; 44px touch targets */
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input:not([type=checkbox]):not([type=file]),select,textarea{width:100%;min-height:44px;padding:9px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:-1px}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+button:active{transform:scale(.98)}button.p{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
+button.d{color:var(--bad)}button.sm{min-height:36px;padding:0 12px;font-size:14px}button:disabled{opacity:.5}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:16px}
+.seg button{flex:1;border:0;background:none;border-radius:9px}.seg .on{background:var(--acc);color:var(--accfg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}
+.mut{color:var(--mut);font-size:13px}.name{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logo{width:48px;height:48px;object-fit:contain;border-radius:10px;background:var(--field);flex:none;padding:3px}
+.live{color:var(--ok);font-weight:600}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--field);border:1px solid var(--line);color:var(--mut)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}
+/* form */
+.sec{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.sec>summary{font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:32px;align-items:center}
+.sec>summary::after{content:"▾";color:var(--mut)}.sec[open]>summary::after{content:"▴"}
+.sec>summary::-webkit-details-marker{display:none}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--mut);min-width:0}
+.f .hint{font-weight:400;font-size:12px;opacity:.9}.f.w2{grid-column:1/-1}
+.ex{color:var(--acc);font-weight:500}
+.sw{position:relative;display:inline-block;width:46px;height:28px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1;min-height:0}
+.sw i{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.15s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;background:#fff;border-radius:50%;transition:.15s;box-shadow:0 1px 3px #0004}
+.sw input:checked+i{background:var(--ok)}.sw input:checked+i::after{transform:translateX(18px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{min-height:32px;padding:0 10px;font-size:13px;border-radius:99px;font-family:ui-monospace,monospace;background:var(--field)}
+.opt{display:flex;align-items:center;gap:10px;min-height:44px}.opt input{width:22px;height:22px;min-height:0}
+.up{display:flex;gap:8px}.up input[type=file]{display:none}.upb{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-weight:500;cursor:pointer;flex:none}
+/* teams / preview */
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-top:12px;overflow:auto;flex:1;align-content:start}
+.team{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;min-height:52px;text-align:left}
+.team img{width:30px;height:30px;object-fit:contain;flex:none}.team.added{opacity:.4}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--fg);width:min(720px,94vw);max-height:88dvh;padding:16px;flex-direction:column}
+dialog[open]{display:flex}dialog::backdrop{background:#0009}
+.pv{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}.pv .t{width:112px;flex:none;color:var(--mut);font-variant-numeric:tabular-nums}
+.pv.game{font-weight:600}.pv.off{color:var(--mut)}.pv.now{color:var(--ok)}
+/* action bar: header on desktop, bottom bar on phones */
+.bar{display:flex;gap:8px}
+#toast{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 18px;border-radius:99px;display:none;z-index:50;max-width:90vw;text-align:center}
+.empty{text-align:center;padding:36px 16px}.empty .big{font-size:42px}
+@media(min-width:700px){body{padding-bottom:20px}.bar-m{display:none}#toast{bottom:24px}}
+@media(max-width:699px){
+  .bar-d{display:none}
+  .bar-m{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:20}
+  .bar-m button{flex:1}
+  .fg{grid-template-columns:1fr}
+  main{padding:12px}.logo{width:42px;height:42px}
+  dialog{width:100vw;height:100dvh;max-height:none;max-width:none;margin:0;border-radius:0;border:0}
+  .card .acts button{flex:1}
+}
+</style></head><body>
+<header><h1>🏟️ Sports XMLTV</h1>
+  <div class="bar bar-d"><button onclick="refresh()" class="rb">Refresh fixtures</button><button class="p sb" onclick="save()">Save</button></div>
+</header>
+<main>
+  <div class="seg"><button id="t-ch" class="on" onclick="tab('ch')">Channels</button><button id="t-set" onclick="tab('set')">Settings</button></div>
+  <div id="ch"></div><div id="set" style="display:none"></div>
+</main>
+<div class="bar bar-m"><button onclick="refresh()" class="rb">Refresh</button><button class="p sb" onclick="save()">Save</button></div>
+
+<dialog id="add">
+  <div class="row"><b class="grow" style="font-size:17px">Add a team</b><button class="sm" onclick="add.close()">Close</button></div>
+  <div style="display:grid;gap:8px;margin-top:12px"><select id="lg" onchange="loadTeams()"></select><input id="q" type="search" placeholder="Search teams…" oninput="drawTeams()"></div>
+  <div class="teams" id="teams"></div>
+</dialog>
+<dialog id="pv">
+  <div class="row"><b class="grow" id="pvt" style="font-size:17px"></b><button class="sm" onclick="pv.close()">Close</button></div>
+  <div id="pvb" style="overflow:auto;margin-top:8px;flex:1"></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cfg,meta,teams=[],open=new Set(),dirty=false,st={},sum={},lastTpl=null,lastRef=null;
+const COMMON_TZ=['Europe/London','Europe/Dublin','Europe/Paris','UTC','America/New_York','America/Chicago','America/Denver','America/Los_Angeles'];
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)}
+async function j(u,o){const r=await fetch(u,o);if(!r.ok){let m=r.statusText;try{m=(await r.json()).detail||m}catch{}throw new Error(typeof m=='string'?m:'Invalid input')}return r.json()}
+function tab(t){for(const x of['ch','set']){$(x).style.display=x==t?'':'none';$('t-'+x).classList.toggle('on',x==t)}}
+function mark(){dirty=true;document.querySelectorAll('.sb').forEach(b=>b.textContent='Save ●')}
+function tzOpts(sel,blank){const o=z=>`<option ${z==sel?'selected':''}>${z}</option>`;
+  return (blank?`<option value="" ${sel?'':'selected'}>Same as global setting</option>`:'')+`<optgroup label="Common">${COMMON_TZ.map(o).join('')}</optgroup><optgroup label="All">${meta.timezones.map(o).join('')}</optgroup>`}
+const xmlUrl=()=>(cfg.settings.base_url||location.origin).replace(/\/$/,'')+'/xmltv.xml';
+const fmtT=s=>s?new Date(s).toLocaleString([],{weekday:'short',hour:'2-digit',minute:'2-digit'}):'—';
+
+async function init(){
+  [cfg,meta]=await Promise.all([j('/api/config'),j('/api/meta')]);
+  $('lg').innerHTML=['Soccer','American Football','Baseball','Basketball','Ice Hockey'].map(g=>`<optgroup label="${g}">`+meta.leagues.filter(l=>l.group==g).map(l=>`<option value="${l.key}">${l.label}</option>`).join('')+'</optgroup>').join('');
+  draw();poll();
+}
+async function poll(){
+  try{const s=await j('/api/status');const changed=s.last_refresh!=lastRef;st=s;lastRef=s.last_refresh;
+    if(changed||!Object.keys(sum).length)sum=await j('/api/summary').catch(()=>sum);
+    if(!document.activeElement||!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){if(changed)drawChannels()}
+    drawStatus()}catch{}
+}
+function drawStatus(){drawStatus2();const e=$('stat');if(!e)return;
+  e.innerHTML=(st.refreshing?'⟳ Refreshing… ':st.last_refresh?`Updated ${fmtT(st.last_refresh)}`:'Not refreshed yet')+
+   (cfg.settings.auto_refresh&&st.next_refresh?` · next ${fmtT(st.next_refresh)}`:cfg.settings.auto_refresh?'':' · auto-refresh off')+
+   (st.errors?.length?`<br><span style="color:var(--bad)">${esc(st.errors.join('; '))}</span>`:'')}
+function draw(){drawChannels();drawSettings()}
+
+/* ---------------- channels ---------------- */
+function drawChannels(){
+  const n=cfg.channels.length;
+  $('ch').innerHTML=`
+  <div class="card"><div class="mut">Your guide URL — paste into your IPTV / EPG app</div>
+   <div class="up" style="margin-top:6px"><input readonly value="${esc(xmlUrl())}" onfocus="this.select()" style="font-family:ui-monospace,monospace;font-size:14px"><button onclick="copyUrl()">Copy</button></div>
+   <div class="mut" id="stat" style="margin-top:8px"></div></div>
+  <button class="p" style="width:100%;margin-bottom:12px" onclick="openAdd()">＋ Add team</button>`+
+  (n?'':`<div class="card empty"><div class="big">⚽🏈⚾🏀🏒</div><p><b>No channels yet</b></p><p class="mut">Tap “Add team” to pick your first team. Each team becomes a channel that shows its games and “Channel Offline” in between.</p></div>`)+
+  cfg.channels.map((c,i)=>card(c,i)).join('');
+  drawStatus();
+}
+function copyUrl(){navigator.clipboard?.writeText(xmlUrl()).then(()=>toast('URL copied'),()=>toast('Press and hold to copy'))}
+function card(c,i){
+  const lg=meta.leagues.find(l=>l.key==c.league),o=open.has(i),s=sum[c.id];
+  const sub=!c.enabled?'Disabled':s?`<span class="${s.live?'live':''}">${s.live?'● On now: ':'Next: '}${esc(s.title)}</span> · ${s.when}`:'No upcoming games';
+  return `<div class="card"><div class="row">
+    <img class="logo" src="${esc(c.logo)}" alt="" onerror="this.style.visibility='hidden'">
+    <div class="grow"><div class="name">${esc(c.name)}</div><div class="mut">${esc(lg?.label||c.league)}</div><div class="mut">${sub}</div></div>
+    <label class="sw" title="Enabled"><input type="checkbox" ${c.enabled?'checked':''} onchange="cfg.channels[${i}].enabled=this.checked;mark();drawChannels()"><i></i></label></div>
+    <div class="row acts wrap" style="margin-top:12px"><button class="sm" onclick="preview(${i})">📅 Guide</button><button class="sm" onclick="toggle(${i})">${o?'Done':'⚙ Edit'}</button><button class="sm d" onclick="del(${i})">Remove</button></div>
+    ${o?editor(c,i):''}</div>`}
+function fld(i,k,label,{type='text',ph='',hint='',w2=false,tpl=''}={}){const v=cfg.channels[i][k];
+  return `<label class="f ${w2?'w2':''}">${label}<input type="${type}" ${type=='number'?'inputmode="numeric"':''} ${tpl?`data-tpl="${tpl}" onfocus="lastTpl=this"`:''} placeholder="${esc(ph)}" value="${esc(v??'')}" oninput="setv(${i},'${k}',this.value,'${type}')">${hint?`<span class="hint">${hint}</span>`:''}</label>`}
+function logoFld(i,k,label,ph,hint){const v=cfg.channels[i][k]||'';
+  return `<div class="f w2">${label}<div class="up"><input value="${esc(v)}" placeholder="${esc(ph)}" oninput="setv(${i},'${k}',this.value,'text')"><label class="upb">Upload<input type="file" accept="image/*" onchange="upload(${i},'${k}',this)"></label></div><span class="hint">${hint}</span></div>`}
+function sample(c,fmt,offline){
+  const T=c.team_name,vars=offline?{team:T,next_game:'Opponent v '+T+' (Sat 15:00)'}:{home:T,away:'Opponent',team:T,opponent:'Opponent',ha:'vs',competition:meta.leagues.find(l=>l.key==c.league)?.label||'',venue:'Home Stadium',tv:'Sky Sports',home_abbr:'HOM',away_abbr:'OPP'};
+  return fmt.replace(/\{(\w+)\}/g,(_,k)=>vars[k]??'')}
+function exLine(i,k,def,offline){const c=cfg.channels[i];return `<span class="hint ex" id="ex-${k}-${i}">e.g. ${esc(sample(c,c[k]||def,offline))}</span>`}
+function editor(c,i){
+  const sd=meta.sport_defaults[c.sport],soc=c.sport=='soccer',dt=soc?'{home} v {away}':'{away} at {home}';
+  const cups=soc?`<details class="sec" open><summary>Extra competitions</summary><div class="mut" style="margin-top:6px">Also show this team's games in:</div>${Object.entries(meta.cups).map(([k,n])=>`<label class="opt"><input type="checkbox" ${c.extra_comps.includes(k)?'checked':''} onchange="cup(${i},'${k}',this.checked)">${n}</label>`).join('')}</details>`:'';
+  const chips=(list)=>`<div class="chips">${list.map(p=>`<button type="button" class="chip" onpointerdown="event.preventDefault()" onclick="ins('{${p}}')">{${p}}</button>`).join('')}</div>`;
+  return `
+  <details class="sec" open><summary>Channel</summary><div class="fg">
+    ${fld(i,'name','Channel name')}${fld(i,'id','Channel ID',{hint:'Must match the tvg-id of the stream in your playlist'})}
+    <label class="f w2">Time zone<select onchange="setv(${i},'timezone',this.value,'text')">${tzOpts(c.timezone,true)}</select></label>
+    ${logoFld(i,'logo','Channel logo','https://…/logo.png','Paste a link or upload an image')}
+  </div></details>
+  <details class="sec" open><summary>Timing</summary><div class="fg">
+    ${fld(i,'pre_minutes','Start early (minutes)',{type:'number',ph:'0',hint:'Show the game this long before kick-off, e.g. 15 for a pre-match build-up'})}
+    ${fld(i,'post_minutes','Stay on after (minutes)',{type:'number',ph:'0',hint:'Extra time after the expected end, in case it overruns'})}
+    ${fld(i,'duration_minutes','Game length (minutes)',{type:'number',ph:'Default: '+sd,hint:'Leave blank to use the '+sd+' min default'})}
+  </div></details>
+  <details class="sec"><summary>Game text</summary><div class="fg">
+    <div class="f w2">${fld(i,'title_format','Programme title',{ph:dt,tpl:'game',w2:true}).replace('oninput="','oninput="exu('+i+',\'title_format\',\''+dt.replace(/'/g,"\\'")+'\');')}${exLine(i,'title_format',dt)}</div>
+    <div class="f w2">${fld(i,'desc_format','Description',{ph:'Blank = competition, venue, TV',tpl:'game',w2:true})}</div>
+    <div class="f w2"><span class="hint">Tap a box above, then tap to insert:</span>${chips(['home','away','team','opponent','ha','competition','venue','tv','home_abbr','away_abbr'])}</div>
+  </div></details>
+  <details class="sec"><summary>“Offline” text</summary><div class="fg">
+    ${fld(i,'offline_title','Title',{ph:cfg.settings.offline_title,hint:'Blank = global setting',tpl:'off'})}
+    ${fld(i,'offline_desc','Description',{ph:cfg.settings.offline_desc,hint:'Blank = global setting',tpl:'off'})}
+    ${logoFld(i,'offline_logo','Offline logo','Blank = global logo, then team logo','Shown while no game is on')}
+    <div class="f w2"><span class="hint">Insert:</span>${chips(['team','next_game'])}</div>
+  </div></details>
+  ${cups}`}
+function exu(i,k,def){setTimeout(()=>{const c=cfg.channels[i],e=$(`ex-${k}-${i}`);if(e)e.textContent='e.g. '+sample(c,c[k]||def,false)},0)}
+function ins(t){if(!lastTpl||!document.contains(lastTpl)){toast('Tap a text box first');return}
+  const e=lastTpl,a=e.selectionStart??e.value.length,b=e.selectionEnd??a;e.value=e.value.slice(0,a)+t+e.value.slice(b);e.focus();e.setSelectionRange(a+t.length,a+t.length);e.dispatchEvent(new Event('input'))}
+function setv(i,k,v,type){cfg.channels[i][k]=type=='number'?(v===''?(k=='duration_minutes'?null:0):+v):(v===''&&!['name','id','logo'].includes(k)?null:v);mark()}
+function cup(i,k,on){const a=cfg.channels[i].extra_comps;if(on&&!a.includes(k))a.push(k);if(!on)cfg.channels[i].extra_comps=a.filter(x=>x!=k);mark()}
+function toggle(i){open.has(i)?open.delete(i):open.add(i);drawChannels()}
+function del(i){if(!confirm('Remove '+cfg.channels[i].name+'?'))return;cfg.channels.splice(i,1);open.clear();mark();drawChannels()}
+async function upload(i,k,inp){const f=inp.files[0];if(!f)return;try{const r=await j('/api/logo?name='+encodeURIComponent(f.name),{method:'POST',body:f});cfg.channels[i][k]=r.url;mark();drawChannels();toast('Logo uploaded')}catch(e){toast(e.message)}}
+
+/* ---------------- settings ---------------- */
+function drawSettings(){
+  const s=cfg.settings;
+  const unit=window._unit||(s.refresh_hours<2?'m':'h'),val=unit=='m'?Math.round(s.refresh_hours*60):+s.refresh_hours.toFixed(2);
+  const f=(k,l,{type='text',hint='',w2=false}={})=>`<label class="f ${w2?'w2':''}">${l}<input type="${type}" ${type=='number'?'inputmode="numeric"':''} value="${esc(s[k])}" oninput="sv('${k}',this.value,'${type}')">${hint?`<span class="hint">${hint}</span>`:''}</label>`;
+  $('set').innerHTML=`
+  <div class="card"><b>Auto-refresh</b>
+   <div class="row" style="margin-top:10px"><div class="grow">Refresh fixtures automatically<div class="mut">Re-downloads fixtures in the background so the guide stays up to date.</div></div>
+    <label class="sw"><input type="checkbox" ${s.auto_refresh?'checked':''} onchange="sv('auto_refresh',this.checked);drawSettings()"><i></i></label></div>
+   ${s.auto_refresh?`<div class="fg"><label class="f">Refresh every<input type="number" inputmode="decimal" min="1" value="${val}" id="ri" oninput="setRi()"></label>
+    <label class="f">Unit<select id="ru" onchange="window._unit=this.value;setRi()"><option value="m" ${unit=='m'?'selected':''}>minutes</option><option value="h" ${unit=='h'?'selected':''}>hours</option></select></label>
+    <span class="hint w2 mut" style="grid-column:1/-1">Minimum 15 minutes. Every 3–6 hours is plenty for fixtures. Saving restarts the timer.</span></div>`:''}
+   <div class="mut" style="margin-top:10px" id="stat2"></div></div>
+  <div class="card"><b>Guide</b><div class="fg">
+   <label class="f w2">Default time zone<select onchange="sv('timezone',this.value)">${tzOpts(s.timezone)}</select></label>
+   ${f('days_ahead','Days of guide',{type:'number',hint:'How far ahead to generate'})}
+   ${f('language','Language code',{hint:'e.g. en'})}</div></div>
+  <div class="card"><b>“Channel Offline” defaults</b><div class="fg">
+   ${f('offline_title','Title',{w2:true})}
+   <label class="f w2">Description<input value="${esc(s.offline_desc)}" data-tpl="off" onfocus="lastTpl=this" oninput="sv('offline_desc',this.value)"><div class="chips"><button type="button" class="chip" onpointerdown="event.preventDefault()" onclick="ins('{team}')">{team}</button><button type="button" class="chip" onpointerdown="event.preventDefault()" onclick="ins('{next_game}')">{next_game}</button></div></label>
+   <div class="f w2">Logo<div class="up"><input value="${esc(s.offline_logo)}" placeholder="Blank = use the team logo" oninput="sv('offline_logo',this.value)"><label class="upb">Upload<input type="file" accept="image/*" onchange="upGlobal(this)"></label></div></div>
+   ${f('offline_chunk_hours','Split offline time into blocks of (hours)',{type:'number',hint:'6 gives blocks at 00:00, 06:00, 12:00, 18:00'})}</div></div>
+  <div class="card"><b>Advanced</b><div class="fg">${f('base_url','Public base URL',{w2:true,hint:'Only if your IPTV app reaches this server by a different address than your browser, e.g. http://192.168.1.10:8080. Used for the guide URL and uploaded logos.'})}</div></div>`;
+  drawStatus2()}
+function drawStatus2(){const e=$('stat2');if(e)e.textContent=(st.last_refresh?`Last refreshed ${fmtT(st.last_refresh)}`:'Not refreshed yet')+(cfg.settings.auto_refresh&&st.next_refresh?` · next ${fmtT(st.next_refresh)}`:'')}
+function setRi(){let v=+$('ri').value||0;const u=$('ru').value;let h=u=='m'?v/60:v;h=Math.min(168,Math.max(0.25,h||0.25));cfg.settings.refresh_hours=h;mark()}
+function sv(k,v,t){cfg.settings[k]=t=='number'?+v:v;mark()}
+async function upGlobal(inp){const f=inp.files[0];if(!f)return;try{const r=await j('/api/logo?name='+encodeURIComponent(f.name),{method:'POST',body:f});cfg.settings.offline_logo=r.url;mark();drawSettings();toast('Logo uploaded')}catch(e){toast(e.message)}}
+
+/* ---------------- actions ---------------- */
+async function save(){
+  if(cfg.settings.auto_refresh)cfg.settings.refresh_hours=Math.max(0.25,cfg.settings.refresh_hours);
+  try{await j('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});dirty=false;document.querySelectorAll('.sb').forEach(b=>b.textContent='Save');toast('Saved ✓');sum=await j('/api/summary').catch(()=>sum);drawChannels();poll()}catch(e){toast('Error: '+e.message)}}
+async function refresh(){document.querySelectorAll('.rb').forEach(b=>{b.disabled=true;b.textContent='Refreshing…'});
+  try{if(dirty)await save();await j('/api/refresh',{method:'POST'});sum=await j('/api/summary');toast('Fixtures refreshed ✓')}catch(e){toast(e.message)}
+  document.querySelectorAll('.rb').forEach(b=>{b.disabled=false;b.textContent=matchMedia('(max-width:699px)').matches?'Refresh':'Refresh fixtures'});poll();drawChannels()}
+async function preview(i){const c=cfg.channels[i];if(dirty)await save();$('pvt').textContent=c.name+' — guide';$('pvb').innerHTML='<p class="mut">Loading…</p>';pv.showModal();
+  try{const r=await j('/api/preview/'+encodeURIComponent(c.id));$('pvb').innerHTML=r.map(p=>`<div class="pv ${p.live?'now':p.game?'game':'off'}"><div class="t">${p.start.slice(0,-6)}<br>${p.start.slice(-5)} – ${p.end.slice(-5)}</div><div>${esc(p.title)}${p.live?' <span class="pill ok">on now</span>':''}</div></div>`).join('')+`<p style="margin-top:12px"><a href="/xmltv/${encodeURIComponent(c.id)}.xml" target="_blank">Open this channel's XML</a></p>`}catch(e){$('pvb').innerHTML='<p>'+esc(e.message)+'</p>'}}
+
+async function openAdd(){$('q').value='';add.showModal();loadTeams()}
+async function loadTeams(){$('teams').innerHTML='<span class="mut">Loading…</span>';teams=await j('/api/teams?league='+$('lg').value);drawTeams()}
+function drawTeams(){const q=$('q').value.toLowerCase(),lg=$('lg').value;
+  $('teams').innerHTML=teams.filter(t=>t.name.toLowerCase().includes(q)).map(t=>{const has=cfg.channels.some(c=>c.league==lg&&c.team_id==t.id);
+   return `<div class="team ${has?'added':''}" onclick="addTeam('${t.id}')"><img src="${esc(t.logo)}" alt=""><span>${esc(t.name)}${has?' ✓':''}</span></div>`}).join('')||'<span class="mut">No teams found</span>'}
+function addTeam(id){const lg=$('lg').value,t=teams.find(x=>x.id==id),L=meta.leagues.find(l=>l.key==lg);
+  if(cfg.channels.some(c=>c.league==lg&&c.team_id==id))return;
+  let cid=t.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.'+lg;
+  cfg.channels.push({id:cid,name:t.name,sport:L.sport,league:lg,team_id:id,team_name:t.name,logo:t.logo,enabled:true,pre_minutes:0,post_minutes:0,duration_minutes:null,timezone:null,title_format:null,desc_format:null,offline_title:null,offline_desc:null,offline_logo:null,extra_comps:[]});
+  mark();drawTeams();drawChannels();toast(t.name+' added — tap Save when done')}
+window.onbeforeunload=()=>dirty?'Unsaved changes':undefined;
+init();setInterval(poll,15000);
+</script></body></html>
