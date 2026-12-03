@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.15-slim
 ENV PYTHONUNBUFFERED=1 DATA_DIR=/data PORT=8080
 # Pick up fixed OS packages that landed after the base image was built.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
