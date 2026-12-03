@@ -1,15 +1,13 @@
 import asyncio
-import json
-import os
 import re
 import time
 from contextlib import asynccontextmanager
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from zoneinfo import available_timezones
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -46,9 +44,9 @@ class Channel(BaseModel):
     team_name: str
     logo: str = ""
     enabled: bool = True
-    pre_minutes: int = 0
-    post_minutes: int = 0
-    duration_minutes: int | None = None
+    pre_minutes: int = Field(0, ge=0, le=720)
+    post_minutes: int = Field(0, ge=0, le=720)
+    duration_minutes: int | None = Field(None, ge=1, le=1440)
     timezone: str | None = None
     title_format: str | None = None
     desc_format: str | None = None
@@ -91,7 +89,7 @@ async def refresh_all(only: Channel | None = None):
                 await espn.refresh_team(lg, tid, sorted(comps))
             except Exception as e:  # keep going; report in /api/status
                 status["errors"].append(f"{lg}/{tid}: {e}")
-        status["last_refresh"] = datetime.now(timezone.utc).isoformat()
+        status["last_refresh"] = datetime.now(UTC).isoformat()
     finally:
         status["refreshing"] = False
 
@@ -104,10 +102,10 @@ async def refresher():
             status["next_refresh"] = None
             if st.auto_refresh:
                 delay = st.refresh_hours * 3600
-                status["next_refresh"] = datetime.fromtimestamp(time.time() + delay, timezone.utc).isoformat()
+                status["next_refresh"] = datetime.fromtimestamp(time.time() + delay, UTC).isoformat()
                 try:
                     await asyncio.wait_for(wake.wait(), delay)
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     pass
                 else:               # settings changed or manual refresh: restart the timer
                     wake.clear()
@@ -131,9 +129,21 @@ async def lifespan(app):
     task.cancel()
 
 
-app = FastAPI(title="Sports XMLTV", lifespan=lifespan)
+app = FastAPI(title="SportEPG", lifespan=lifespan)
 LOGO_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/logos", StaticFiles(directory=LOGO_DIR), name="logos")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+    resp.headers.setdefault("X-Frame-Options", "DENY")
+    resp.headers.setdefault("Referrer-Policy", "same-origin")
+    if request.url.path.startswith("/logos/"):
+        # uploaded images (incl. SVG) must never be able to run script on our origin
+        resp.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+    return resp
 
 
 def make_abs(request: Request, cfg: Config):
@@ -142,7 +152,7 @@ def make_abs(request: Request, cfg: Config):
 
 
 async def programmes_for(cfg: Config, chans: list[Channel]):
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     out = {}
     s = cfg.settings.model_dump()
     for c in chans:
@@ -232,7 +242,7 @@ async def preview(channel_id: str, request: Request):
         raise HTTPException(404)
     progs = (await programmes_for(cfg, chans))[channel_id]
     tz = schedule.get_tz(chans[0].timezone, cfg.settings.timezone)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return [{"start": p["start"].astimezone(tz).strftime("%a %d %b %H:%M"),
              "end": p["end"].astimezone(tz).strftime("%a %d %b %H:%M"),
              "title": p["title"], "desc": p["desc"], "game": p["game"],
@@ -246,7 +256,7 @@ async def summary():
     cfg = load_config()
     chans = [c for c in cfg.channels if c.enabled]
     progs = await programmes_for(cfg, chans)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     out = {}
     for c in chans:
         tz = schedule.get_tz(c.timezone, cfg.settings.timezone)
@@ -268,6 +278,11 @@ async def upload_logo(request: Request, name: str):
     fname = f"{int(time.time())}-{re.sub(r'[^A-Za-z0-9_-]', '', Path(name).stem)[:40]}{ext}"
     (LOGO_DIR / fname).write_bytes(data)
     return {"url": f"/logos/{fname}"}
+
+
+@app.get("/favicon.png", include_in_schema=False)
+def favicon():
+    return FileResponse(STATIC / "favicon.png")
 
 
 @app.get("/")

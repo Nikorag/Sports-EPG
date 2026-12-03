@@ -3,7 +3,7 @@ import asyncio
 import json
 import os
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -33,9 +33,9 @@ LEAGUES = [
     _l("nba", "basketball/nba", "nba", "NBA", "Basketball"),
     _l("nhl", "hockey/nhl", "nhl", "NHL", "Ice Hockey"),
 ]
-LEAGUE_BY_KEY = {l["key"]: l for l in LEAGUES}
+LEAGUE_BY_KEY = {lg["key"]: lg for lg in LEAGUES}
 
-# Extra competitions a soccer team may also play in (scanned via scoreboard).
+# Extra competitions a soccer team may also play in (fetched from the same per-team schedule endpoint).
 SOCCER_CUPS = {
     "eng.fa": "FA Cup",
     "eng.league_cup": "EFL Cup",
@@ -123,7 +123,7 @@ async def get_teams(league_key: str, force: bool = False) -> list[dict]:
 # ---------------------------------------------------------------- games
 
 def _parse_dt(s: str) -> datetime:
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(timezone.utc)
+    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(UTC)
 
 
 def _broadcast(comp: dict) -> str:

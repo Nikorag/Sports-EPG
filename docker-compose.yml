@@ -1,6 +1,6 @@
 services:
   sports-xmltv:
-    build: .
+    image: ghcr.io/nikorag/sports-epg:${SPORTEPG_VERSION:-latest}
     container_name: sports-xmltv
     restart: unless-stopped
     ports:

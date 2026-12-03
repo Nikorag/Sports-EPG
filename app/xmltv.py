@@ -1,4 +1,5 @@
-import xml.etree.ElementTree as ET
+# We only build XML here and never parse untrusted XML, so the stdlib module is fine.
+import xml.etree.ElementTree as ET  # nosec B405
 
 from .schedule import get_tz
 

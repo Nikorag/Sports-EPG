@@ -1,0 +1,73 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:        # also run as the gate in release.yml
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: ruff
+        run: ruff check .
+
+  test:
+    name: Unit tests (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: pytest
+        run: pytest --cov --cov-report=term-missing --cov-fail-under=85
+
+  docker:
+    name: Docker build and smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t sports-epg:ci .
+      - name: Start with a root-owned data dir (the usual first-run mistake)
+        run: |
+          sudo mkdir -p "$RUNNER_TEMP/data"
+          docker run -d --name epg -p 8080:8080 -v "$RUNNER_TEMP/data:/data" sports-epg:ci
+      - name: Wait for the API and fetch the guide
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8080/api/status && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/ | grep -q "SportEPG"
+          curl -fsS http://127.0.0.1:8080/xmltv.xml | grep -q "<tv "
+      - name: Container logs
+        if: failure()
+        run: docker logs epg
