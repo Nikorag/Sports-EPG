@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest an idea, a league or a setting
+labels: [enhancement]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like?
+      description: Describe the problem you're trying to solve, not just the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: For a new league or competition, include the ESPN league code if you know it (for example `eng.fa`).

@@ -1,6 +1,8 @@
 """Turn a team's fixtures + channel settings into a gap-free list of programmes."""
-from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
+import re
+from contextlib import suppress
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .espn import SPORT_DEFAULTS, SPORT_NAMES
 
@@ -8,24 +10,22 @@ DEFAULT_TITLE = {"soccer": "{home} v {away}"}
 FALLBACK_TITLE = "{away} at {home}"
 
 
-class _Safe(dict):
-    def __missing__(self, key):
-        return ""
+_PLACEHOLDER = re.compile(r"\{(\w+)\}")
 
 
 def fmt(template: str, **kw) -> str:
-    try:
-        return template.format_map(_Safe(**kw)).strip()
-    except (ValueError, IndexError, KeyError):
-        return template
+    """Fill {placeholders} from kw. Unknown ones become empty.
+
+    Deliberately not str.format: templates are user input, and format strings
+    allow attribute/index access ({home.__class__}).
+    """
+    return _PLACEHOLDER.sub(lambda m: str(kw.get(m.group(1), "")), template).strip()
 
 
 def get_tz(name: str | None, fallback: str) -> ZoneInfo:
-    for n in (name, fallback, "UTC"):
-        try:
+    for n in (name, fallback):
+        with suppress(ZoneInfoNotFoundError, ValueError, TypeError):
             return ZoneInfo(n)
-        except Exception:
-            continue
     return ZoneInfo("UTC")
 
 
@@ -41,7 +41,7 @@ def _next_boundary(t: datetime, tz: ZoneInfo, chunk_hours: int) -> datetime:
     if h >= 24:
         day += timedelta(days=1)
         h = 0
-    nxt = day.replace(hour=h).astimezone(timezone.utc)
+    nxt = day.replace(hour=h).astimezone(UTC)
     return nxt if nxt > t else t + timedelta(hours=chunk_hours)
 
 
@@ -74,8 +74,11 @@ def build(channel: dict, settings: dict, games: list[dict], now: datetime) -> li
                     venue=g["venue"], tv=g["tv"], sport=SPORT_NAMES.get(sport, sport)), opp
 
     local_now = now.astimezone(tz)
-    win_start = local_now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
-    win_end = now + timedelta(days=int(settings.get("days_ahead") or 14))
+    win_start = local_now.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
+    # end of guide: N days ahead, rounded up to the next local midnight so the last block is tidy
+    end_local = (now + timedelta(days=int(settings.get("days_ahead") or 14))).astimezone(tz)
+    win_end = (end_local.replace(hour=0, minute=0, second=0, microsecond=0)
+               + timedelta(days=1)).astimezone(UTC)
 
     slots = []
     for g in sorted_games:

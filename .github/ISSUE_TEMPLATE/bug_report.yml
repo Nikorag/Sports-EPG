@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in SportEPG doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please **don't paste playlist URLs, server addresses or API keys**; blank them out.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Add the team ...
+        2. Set "Start early" to 15
+        3. Open the guide preview
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - Fixtures are wrong or missing
+        - Guide timing / offsets
+        - Offline blocks
+        - XMLTV output (my IPTV app can't read it)
+        - Web UI (desktop)
+        - Web UI (phone)
+        - Docker / install
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: team
+    attributes:
+      label: Team and league (if it's about a specific channel)
+      placeholder: Arsenal, English Premier League
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Output of `docker compose logs --tail=100`, with anything private removed.
+      render: shell

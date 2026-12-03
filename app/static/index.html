@@ -2,7 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2563eb">
-<title>Sports XMLTV</title>
+<title>SportEPG</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
 :root{--bg:#f3f4f7;--card:#fff;--fg:#1b1f24;--mut:#667085;--line:#e3e6eb;--acc:#2563eb;--accfg:#fff;--ok:#16a34a;--bad:#dc2626;--field:#f7f8fa;--r:12px}
 @media(prefers-color-scheme:dark){:root{--bg:#0e1217;--card:#171c23;--fg:#e8ebf0;--mut:#8d96a5;--line:#272e38;--acc:#4f8cff;--field:#0f141a}}
@@ -10,7 +11,7 @@
 body{margin:0;font:15px/1.45 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);padding-bottom:84px}
 a{color:var(--acc)}
 header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
-h1{font-size:18px;margin:0;flex:1;white-space:nowrap}
+h1{font-size:18px;margin:0;flex:1;white-space:nowrap;display:flex;align-items:center;gap:8px}.hl{width:30px;height:30px;border-radius:6px}
 main{max-width:860px;margin:0 auto;padding:16px}
 /* controls — 16px font stops iOS zooming into fields; 44px touch targets */
 input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
@@ -69,7 +70,7 @@ dialog[open]{display:flex}dialog::backdrop{background:#0009}
   .card .acts button{flex:1}
 }
 </style></head><body>
-<header><h1>🏟️ Sports XMLTV</h1>
+<header><h1><img src="/favicon.png" alt="" class="hl">SportEPG</h1>
   <div class="bar bar-d"><button onclick="refresh()" class="rb">Refresh fixtures</button><button class="p sb" onclick="save()">Save</button></div>
 </header>
 <main>
