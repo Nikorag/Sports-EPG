@@ -22,6 +22,7 @@ LEAGUES = [
     _l("eng.2", "soccer/eng.2", "soccer", "English Championship", "Soccer"),
     _l("eng.3", "soccer/eng.3", "soccer", "English League One", "Soccer"),
     _l("eng.4", "soccer/eng.4", "soccer", "English League Two", "Soccer"),
+    _l("eng.5", "soccer/eng.5", "soccer", "English National League", "Soccer"),
     _l("sco.1", "soccer/sco.1", "soccer", "Scottish Premiership", "Soccer"),
     _l("esp.1", "soccer/esp.1", "soccer", "Spanish La Liga", "Soccer"),
     _l("ger.1", "soccer/ger.1", "soccer", "German Bundesliga", "Soccer"),

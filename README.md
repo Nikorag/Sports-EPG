@@ -73,7 +73,7 @@ It runs entirely on your own hardware. There is no account and no API key: fixtu
 
 | Group | Leagues |
 |---|---|
-| Soccer | English Premier League, Championship, League One, League Two, Scottish Premiership, Spanish La Liga, German Bundesliga, Italian Serie A, French Ligue 1, MLS |
+| Soccer | English Premier League, Championship, League One, League Two, National League, Scottish Premiership, Spanish La Liga, German Bundesliga, Italian Serie A, French Ligue 1, MLS |
 | Soccer cups (add per team) | FA Cup, EFL Cup, Champions League, Europa League, Conference League |
 | American football | NFL (regular season and playoffs) |
 | Baseball | MLB (regular season and playoffs) |
